@@ -1,0 +1,212 @@
+---
+title: "Class 10: Halloween Candy Mini-Project"
+author: "Barry"
+format: html
+---
+
+## Background
+
+Today is nearly Halloween so let's get in the mood and analyze some Halloween candy data from the website 538.
+
+## Data Import
+
+538 make their "match-up" data availabe as a CSV file tht we can read into R:
+
+```{r}
+candy <- read.csv("candy-data.csv", row.names = 1)
+head(candy)
+```
+
+```{r}
+rownames(candy)
+```
+
+```{r}
+candy["Boston Baked Beans",]
+```
+
+
+## Exploratory Analysis
+
+```{r}
+skimr::skim(candy)
+```
+
+
+## Some Interesting Plots
+
+> Q8. Plot a histogram of winpercent values using both base R and ggplot2.
+
+```{r}
+hist(candy$winpercent)
+```
+```{r, warning=FALSE}
+library(ggplot2)
+
+ggplot(candy) +
+  aes(winpercent) +
+  geom_histogram(binwidth = 10, fill="steelblue")
+```
+ > Q10. Is the center of the distribution above or below 50%?
+
+```{r}
+mean(candy$winpercent)
+```
+```{r}
+summary(candy$winpercent)
+```
+> Q11. On average is chocolate candy higher or lower ranked than fruit candy?
+
+```{r}
+choc.inds <- as.logical(candy$chocolate)
+choc.win  <- candy[ choc.inds, ]$winpercent
+
+summary(choc.win)
+```
+```{r}
+fruit.inds <- as.logical(candy$fruity)
+fruit.win  <- candy[fruit.inds,]$winpercent
+
+summary(fruit.win)
+```
+
+
+> Q12. Is this difference statistically significant?
+
+```{r}
+ans <- t.test(choc.win, fruit.win)
+round(ans$p.value, 10)
+```
+
+## Overall Candy Rankings
+
+Add some color
+
+```{r}
+ggplot(candy) +
+  aes(winpercent, 
+      reorder(row.names(candy), winpercent),
+      fill=chocolate) +
+  geom_col()
+```
+
+Design my own color vector
+```{r}
+my_cols <- rep("black", nrow(candy))
+my_cols[ as.logical(candy$chocolate) ] <- "chocolate"
+my_cols[ as.logical(candy$bar) ] <- "brown"
+my_cols[ as.logical(candy$fruity)] <- "pink"
+#my_cols
+```
+
+```{r}
+ggplot(candy) +
+  aes(winpercent, 
+      reorder(row.names(candy), winpercent)) +
+  geom_col(fill=my_cols) +
+  ylab("")
+```
+```{r}
+ggsave(filename="barplot.png", 
+       height = 30, width = 25, units="cm")
+```
+
+![](barplot.png)
+
+
+Plot of winpercent vs pricepercent - what is best candy to buy for trick-or-treat?
+
+```{r}
+my_cols[ as.logical(candy$fruity)] <- "red"
+
+
+ggplot(candy) +
+  aes(winpercent, pricepercent, 
+      labels=row.names(candy)) +
+  geom_point(col=my_cols) +
+  geom_text()
+```
+
+```{r}
+library(ggrepel)
+
+ggplot(candy) +
+  aes(winpercent, pricepercent, 
+      labels=row.names(candy)) +
+  geom_point(col=my_cols) +
+  geom_text_repel(col=my_cols, max.overlaps = 7)
+```
+
+
+
+
+
+## Correlation Analysis
+
+```{r}
+library(corrplot)
+cij <- cor(candy)
+#cij
+
+corrplot(cij)
+```
+
+
+## Principal Component Analysis
+
+```{r}
+pca <- prcomp(candy, scale=TRUE)
+summary(pca)
+```
+
+A score plot of my PCA results
+
+```{r}
+ggplot(pca$x) +
+  aes(PC1, PC2, labels=row.names(pca$x)) +
+  geom_point(col=my_cols) +
+  geom_text_repel(col=my_cols)
+```
+And a nicer version with a plot title, subtitle, caption and point size scaled by `winpercent`...
+
+
+```{r}
+ggplot(pca$rotation) +
+  aes(PC1, 
+      reorder(row.names(pca$rotation), PC1),
+      fill=PC1) +
+  geom_col() +
+  ylab("")
+```
+
+
+
+## Mystery Data Set Analysis
+
+```{r}
+m <- read.csv("mystery.csv")
+head(m)
+```
+
+```{r}
+p <- prcomp(m)
+```
+
+```{r}
+ggplot(p$x) +
+  aes(PC1, PC2) +
+  geom_point()
+
+```
+
+
+
+```{r}
+ggplot(p$x) +
+  aes(PC1, PC2) +
+  geom_point(size=2, col="steelblue", alpha=0.5) +
+  labs(title="Mystery dataset: PCA projection",
+       subtitle="3D structure recovered in 2D") +
+  theme_bw()
+```
+

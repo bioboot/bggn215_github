@@ -1,0 +1,136 @@
+---
+title: "Class 08: Breast Cancer Mini-Project"
+author: "Barry"
+format: pdf
+toc: true
+---
+
+## Background
+
+The goal of this mini-project is for you to explore a complete analysis using the unsupervised learning methods covered in class.
+
+Today we will analyze a biopsy data-set from fine needle aspirations (FNA) of breast mass.
+
+
+## Data Import
+
+This data is made available as a CSV file for download. We can read it with `read.csv()`:
+
+```{r}
+wisc.df <- read.csv("WisconsinCancer.csv", row.names=1)
+```
+
+Here we remove the first `diagnosis` column from the data that we will actually analyze and store it as a wee vector for later.
+
+```{r}
+diagnosis <- wisc.df$diagnosis
+wisc.data <- wisc.df[,-1]
+```
+
+
+
+## Exploratory Analysis
+
+> Q1. How many observations are in this dataset?
+
+```{r}
+nrow(wisc.data)
+```
+
+> Q2. How many of the observations have a malignant diagnosis?
+
+```{r}
+sum(wisc.df$diagnosis == "M")
+```
+```{r}
+table(wisc.df$diagnosis)
+```
+
+> Q3. How many variables/features in the data are suffixed with _mean?
+
+```{r}
+
+length( grep("_mean", colnames(wisc.data)) )
+```
+
+## Principal Component Analysis (PCA)
+
+The main function for PCA in base R is called `prcomp()`
+
+We need to scale our data before PCA and we can do this by setting the `scale=TRUE` input argument:
+
+```{r}
+wisc.pr <- prcomp(wisc.data, scale=T)
+```
+
+```{r}
+summary(wisc.pr)
+```
+
+```{r}
+library(ggplot2)
+```
+
+```{r}
+ggplot(wisc.pr$x) +
+  aes(PC1, PC2, col=diagnosis) +
+  geom_point()
+```
+
+
+
+
+## Clustering
+
+Regular Hierarchical Clustering on the original data is really not helpful...
+
+```{r}
+d <- dist(scale(wisc.data))
+wisc.hc <- hclust(d)
+plot(wisc.hc)
+```
+
+
+
+## Combining methods
+
+So far we have tried PCA and hierarchical clustering separately. Now let’s combine them: cluster on the PC scores instead of the original 30 features.
+
+Why might this help? PCA focuses on the directions of greatest variance—potentially giving the clustering algorithm a cleaner signal to work with.
+
+```{r}
+d <- dist( wisc.pr$x[,1:2] )
+wisc.pr.hclust <- hclust(d, method="ward.D2")
+plot(wisc.pr.hclust, labels=F)
+```
+
+```{r}
+grps <- cutree(wisc.pr.hclust, k=2)
+```
+
+How many do I have in each cluster?
+```{r}
+table(grps)
+```
+```{r}
+table(diagnosis)
+```
+We can get a "cross-table" by asking table to look at both vectors:
+
+```{r}
+table(diagnosis, grps)
+```
+TP: 177
+FP:  18
+TN: 339
+FN:  39
+
+Sensitivity: TP/(TP+FN)
+Specificity: TN/(TN+FP)
+
+
+## Predicting
+
+
+
+
